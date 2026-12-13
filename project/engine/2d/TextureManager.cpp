@@ -4,6 +4,18 @@
 #include <cassert>
 #include <algorithm>
 #include <iterator>
+#include <filesystem>
+
+namespace {
+	// 区切り文字を / に統一し、英字を小文字にして返す
+	std::string NormalizePath(const std::string& path) {
+		std::string result = std::filesystem::path(path).lexically_normal().generic_string();
+		for (char& c : result) {
+			if (c >= 'A' && c <= 'Z') { c = static_cast<char>(c - 'A' + 'a'); }
+		}
+		return result;
+	}
+}
 
 TextureManager* TextureManager::instance = nullptr;
 // ImGuiで0番を使用するため、1番から使用
@@ -30,14 +42,12 @@ void TextureManager::Initialize(DirectXCommon* dxCommon)
 	textureDatas.reserve(DirectXCommon::kMaxSRVCount);
 }
 
-void TextureManager::LoadTexture(const std::string& filePath)
+void TextureManager::LoadTexture(const std::string& rawFilePath)
 {
-	// 読み込み済みテクスチャを検索
-	auto it = std::find_if(
-		textureDatas.begin(),
-		textureDatas.end(),
-		[&](TextureData& textureData) { return textureData.filePath == filePath; }
-	);
+	const std::string filePath = NormalizePath(rawFilePath);
+
+	auto it = std::find_if(textureDatas.begin(), textureDatas.end(),
+		[&](TextureData& t) { return t.filePath == filePath; });
 	if (it != textureDatas.end()) {
 		// 読み込み済みなら早期return
 		return;
@@ -86,8 +96,10 @@ void TextureManager::LoadTexture(const std::string& filePath)
 	dxCommon_->GetDevice()->CreateShaderResourceView(textureData.resource.Get(), &srvDesc, textureData.srvHandleCPU);
 }
 
-uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& filePath)
+uint32_t TextureManager::GetTextureIndexByFilePath(const std::string& rawFilePath)
 {
+	const std::string filePath = NormalizePath(rawFilePath);
+
 	// 読み込み済みテクスチャデータを検索
 	auto it = std::find_if(
 		textureDatas.begin(),

@@ -8,6 +8,7 @@
 #include "Matrix4x4.h"
 #include "Transform.h"
 #include <string>
+#include <utility>
 
 class SpriteCommon;
 
@@ -26,7 +27,8 @@ public: // インナークラス構造体
 	struct Material {
 		Vector4 color;
 		int32_t enableLighting;
-		float padding[3];
+		int32_t lightingType;
+		float padding[2];
 		Matrix4x4 uvTransform;
 	};
 

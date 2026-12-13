@@ -32,17 +32,6 @@ void Sprite::Update()
 	float top = 0.0f - anchorPoint_.y;
 	float bottom = 1.0f - anchorPoint_.y;
 	
-	// 左右反転
-	if (isFlipX_) {
-		left = -left;
-		right = -right;
-	}
-	// 上下反転
-	if (isFlipY_) {
-		top = -top;
-		bottom = -bottom;
-	}
-
 	// テクスチャ範囲指定のUV計算
 	const DirectX::TexMetadata& metadata =
 		TextureManager::GetInstance()->GetMetaData(textureIndex_);
@@ -50,6 +39,11 @@ void Sprite::Update()
 	float tex_right = (textureLeftTop_.x + textureSize_.x) / metadata.width;
 	float tex_top = textureLeftTop_.y / metadata.height;
 	float tex_bottom = (textureLeftTop_.y + textureSize_.y) / metadata.height;
+
+	// 左右反転
+	if (isFlipX_) { std::swap(tex_left, tex_right); }
+	// 上下反転
+	if (isFlipY_) { std::swap(tex_top, tex_bottom); }
 
 	// 頂点リソースにデータを書き込む
 	// 左下
@@ -68,10 +62,6 @@ void Sprite::Update()
 	vertexData_[3].position = { right, top, 0.0f, 1.0f };
 	vertexData_[3].texcoord = { tex_right, tex_top };
 	vertexData_[3].normal = { 0.0f, 0.0f, -1.0f };
-
-	// インデックスリソースにデータを書き込む（6個分）
-	indexData_[0] = 0; indexData_[1] = 1; indexData_[2] = 2;
-	indexData_[3] = 1; indexData_[4] = 3; indexData_[5] = 2;
 
 	// Transform情報を作り、メンバ変数の値を反映する
 	Transform transform{};
@@ -135,6 +125,10 @@ void Sprite::CreateVertexData()
 	vertexResource_->Map(0, nullptr, reinterpret_cast<void**>(&vertexData_));
 	// IndexResourceにデータを書き込むためのアドレスを取得してindexDataに割り当てる
 	indexResource_->Map(0, nullptr, reinterpret_cast<void**>(&indexData_));
+
+	// インデックスは変わらないので初期化時に一度だけ書き込む
+	indexData_[0] = 0; indexData_[1] = 1; indexData_[2] = 2;
+	indexData_[3] = 1; indexData_[4] = 3; indexData_[5] = 2;
 }
 
 void Sprite::CreateMaterialData()
@@ -150,6 +144,7 @@ void Sprite::CreateMaterialData()
 	// マテリアルデータの初期値を書き込む
 	materialData_->color = Vector4{ 1.0f, 1.0f, 1.0f, 1.0f };
 	materialData_->enableLighting = false;
+	materialData_->lightingType = 0;
 	materialData_->uvTransform = Matrix4x4::MakeIdentity4x4();
 }
 
