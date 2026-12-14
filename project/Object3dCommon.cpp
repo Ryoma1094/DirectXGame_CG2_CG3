@@ -9,6 +9,9 @@ void Object3dCommon::Initialize(DirectXCommon* dxCommon)
 
 	// グラフィックスパイプラインの生成（内部でルートシグネチャも作成される）
 	CreateGraphicsPipeline();
+
+	// 平行光源データ作成（シーン全体で共有する1つだけ）
+	CreateDirectionalLightData();
 }
 
 void Object3dCommon::CommonDraw()
@@ -21,6 +24,8 @@ void Object3dCommon::CommonDraw()
 	commandList->SetPipelineState(graphicsPipelineState_.Get());
 	// プリミティブトポロジーをセットするコマンド
 	commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	// 平行光源CBufferの場所を設定（全3Dオブジェクトで共通なのでここで1回だけ）
+	commandList->SetGraphicsRootConstantBufferView(3, directionalLightResource_->GetGPUVirtualAddress());
 }
 
 void Object3dCommon::CreateRootSignature()
@@ -117,4 +122,17 @@ void Object3dCommon::CreateGraphicsPipeline()
 
 	hr = dxCommon_->GetDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&graphicsPipelineState_));
 	assert(SUCCEEDED(hr));
+}
+
+void Object3dCommon::CreateDirectionalLightData()
+{
+	// 平行光源リソースを作る
+	directionalLightResource_ = dxCommon_->CreateBufferResource((sizeof(DirectionalLight) + 255) & ~255);
+	// 平行光源リソースにデータを書き込むためのアドレスを取得して平行光源構造体のポインタに割り当てる
+	directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
+
+	// デフォルト値を書き込んでおく
+	directionalLightData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	directionalLightData_->direction = { 0.0f, -1.0f, 0.0f };
+	directionalLightData_->intensity = 1.0f;
 }

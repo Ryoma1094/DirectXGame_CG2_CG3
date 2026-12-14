@@ -22,14 +22,14 @@ public: // メンバ関数
 	/// <summary>
 	/// モデルファイルの読み込み
 	/// </summary>
-	/// <param name="filePath">モデルファイルのパス</param>
+	/// <param name="filePath">モデルファイルのパス（例: "resources/plane.obj", "resources/enemy/enemy.obj"）</param>
 	void LoadModel(const std::string& filePath);
 
 	/// <summary>
 	/// モデルの検索
 	/// </summary>
-	/// <param name="filePath">モデルファイルのパス</param>
-	/// <returns>モデル</returns>
+	/// <param name="filePath">LoadModelで指定したのと同じパス</param>
+	/// <returns>モデル（見つからなければnullptr）</returns>
 	Model* FindModel(const std::string& filePath);
 
 private: // シングルトン

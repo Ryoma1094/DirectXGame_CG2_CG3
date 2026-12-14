@@ -1,4 +1,5 @@
 #include "ModelManager.h"
+#include <filesystem>
 
 ModelManager* ModelManager::instance = nullptr;
 
@@ -32,9 +33,19 @@ void ModelManager::LoadModel(const std::string& filePath)
 		return;
 	}
 
+	// パス文字列からディレクトリパスとファイル名を取り出す
+	// 例: "resources/enemy/enemy.obj" → "resources/enemy" と "enemy.obj"
+	std::filesystem::path path(filePath);
+	std::string directoryPath = path.parent_path().generic_string();
+	std::string filename = path.filename().string();
+	// ディレクトリが書かれていなければカレントディレクトリとして扱う
+	if (directoryPath.empty()) {
+		directoryPath = ".";
+	}
+
 	// モデルの生成とファイル読み込み、初期化
 	std::unique_ptr<Model> model = std::make_unique<Model>();
-	model->Initialize(modelCommon.get(), "resources", filePath);
+	model->Initialize(modelCommon.get(), directoryPath, filename);
 
 	// モデルをmapコンテナに格納する
 	models.insert(std::make_pair(filePath, std::move(model)));

@@ -35,6 +35,7 @@
 #include "Object3dCommon.h"
 #include "Object3d.h"
 #include "ModelManager.h"
+#include "Camera.h"
 
 #ifdef USE_IMGUI
 #include "externals/imgui/imgui.h"
@@ -98,6 +99,11 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 	// 3Dオブジェクト共通部の初期化
 	std::unique_ptr<Object3dCommon> object3dCommon = std::make_unique<Object3dCommon>();
 	object3dCommon->Initialize(dxCommon.get());
+
+	// カメラの生成（シーン全体で1つ）
+	std::unique_ptr<Camera> camera = std::make_unique<Camera>();
+	// 3Dオブジェクト共通部にデフォルトカメラとして登録する
+	object3dCommon->SetDefaultCamera(camera.get());
 #pragma endregion 基盤システムの初期化
 
 	{
@@ -134,8 +140,8 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 		}
 
 		// .objファイルからモデルを読み込む
-		ModelManager::GetInstance()->LoadModel("plane.obj");
-		ModelManager::GetInstance()->LoadModel("axis.obj");
+		ModelManager::GetInstance()->LoadModel("resources/plane.obj");
+		ModelManager::GetInstance()->LoadModel("resources/axis.obj");
 
 		// 3Dオブジェクトの初期化
 		std::vector<std::unique_ptr<Object3d>> object3ds;
@@ -144,7 +150,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 			auto object3d = std::make_unique<Object3d>();
 			object3d->Initialize(object3dCommon.get());
 			// 初期化済みの3Dオブジェクトにモデルを紐づける
-			object3d->SetModel("plane.obj");
+			object3d->SetModel("resources/plane.obj");
 			object3d->SetTranslate({ -1.5f, 0.0f, 0.0f });
 			object3ds.push_back(std::move(object3d));
 		}
@@ -152,7 +158,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 			// 2つ目：axis
 			auto object3d = std::make_unique<Object3d>();
 			object3d->Initialize(object3dCommon.get());
-			object3d->SetModel("axis.obj");
+			object3d->SetModel("resources/axis.obj");
 			object3d->SetTranslate({ 1.5f, 0.0f, 0.0f });
 			object3ds.push_back(std::move(object3d));
 		}
@@ -160,7 +166,7 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 			// 3つ目：同じplaneをもう1つ（同じモデルを複数配置）
 			auto object3d = std::make_unique<Object3d>();
 			object3d->Initialize(object3dCommon.get());
-			object3d->SetModel("plane.obj");
+			object3d->SetModel("resources/plane.obj");
 			object3d->SetTranslate({ 0.0f, 0.0f, 2.0f });
 			object3ds.push_back(std::move(object3d));
 		}
@@ -203,6 +209,22 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 				}
 			}
 
+			// カメラ
+			if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen)) {
+				Vector3 cameraTranslate = camera->GetTranslate();
+				if (ImGui::DragFloat3("Camera Translate", &cameraTranslate.x, 0.01f)) { camera->SetTranslate(cameraTranslate); }
+				Vector3 cameraRotate = camera->GetRotate();
+				if (ImGui::SliderFloat3("Camera Rotate", &cameraRotate.x, -pi_f, pi_f)) { camera->SetRotate(cameraRotate); }
+			}
+
+			// 平行光源（Object3dCommonが持つ1つだけ）
+			if (ImGui::CollapsingHeader("Directional Light", ImGuiTreeNodeFlags_DefaultOpen)) {
+				Object3dCommon::DirectionalLight* light = object3dCommon->GetDirectionalLightData();
+				ImGui::SliderFloat3("Light Direction", &light->direction.x, -1.0f, 1.0f);
+				ImGui::ColorEdit4("Light Color", &light->color.x);
+				ImGui::SliderFloat("Intensity", &light->intensity, 0.0f, 5.0f);
+			}
+
 			// ImGuiからスプライト（0番目）の座標・回転・色・サイズを操作できるようにする
 			if (ImGui::CollapsingHeader("Sprite Options", ImGuiTreeNodeFlags_DefaultOpen)) {
 				ImGui::Checkbox("Draw Sprite", &drawSprite);
@@ -228,6 +250,9 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 
 			ImGui::End(); ImGui::Render();
 #endif
+
+			// カメラの更新（行列計算はここで1回だけ）
+			camera->Update();
 
 			// 3Dオブジェクトの更新処理呼び出し
 			for (auto& object3d : object3ds) {
@@ -286,6 +311,8 @@ int WINAPI WinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE, _In_ LPSTR, _In
 	}
 
 	// ---- 解放（newと逆順） ----
+	// カメラの解放
+	camera.reset();
 	// 3Dオブジェクト共通部の解放
 	object3dCommon.reset();
 	// スプライト共通部の解放
